@@ -1,4 +1,4 @@
-# Artext
+# artext
 
 Structured text styling and formatting with extensible rendering.
 
