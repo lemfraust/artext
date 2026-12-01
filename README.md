@@ -115,6 +115,8 @@ ax.red.bold.italic(
 
 `A.diff(B)` returns the style that represents the changes required to transition from A to B
 
+`A.equals(B)` returns whether the two styles have equivalent style declarations.
+
 ```ts
 const a = ax.bold.italic.red;
 const b = ax.dim.blue;
@@ -125,7 +127,14 @@ const d = a.diff(b); // Equivalent to ax.dim.not.italic.blue
 const e = a.with(a.diff(b)); // Rendering-equivalent to b
 const f = b.with(b.diff(a)); // Rendering-equivalent to a
 
-const g = a.with(a.diff(b)).diff(b).state // Rendering-equivalent to ax.empty
+const g = a.with(a.diff(b)).diff(b); // Rendering-equivalent to ax.empty
+
+// Equality
+c.equals(ax.dim.italic.blue);     // true
+d.equals(ax.dim.not.italic.blue); // true
+e.equals(b);                      // true
+f.equals(a);                      // true
+g.equals(ax.empty);               // true
 
 ```
 
@@ -219,3 +228,7 @@ when no console writer is explicitly configured.
 | `indentstyle(value?)` | Sets an independent style for indentation. When omitted, indentation inherits the surrounding style. |
 | `rootblock(value = true)` | Treats the root content as a block. So child blocks are indented |
 | `isolate(value = true)` | Isolates styling between logical lines so each can be rendered independently and you can use .split('\n') |
+
+
+## TODO
+`ax.inspect` => fully customizable value inspector.
