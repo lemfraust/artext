@@ -1,7 +1,12 @@
 {
   "name": "artext",
-  "version": "0.1.1",
+  "author": "lemfraust",
+  "version": "0.1.2",
   "description": "Structured text styling and formatting with extensible rendering",
+  "repository": {
+    "type": "git",
+    "url": "git@github.com:lemfraust/artext.git"
+  },
   "type": "commonjs",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -23,7 +28,6 @@
     "prepack": "npm run build"
   },
   "keywords": [],
-  "author": "",
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^26.6.4",
