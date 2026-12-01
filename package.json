@@ -1,6 +1,6 @@
 {
   "name": "artext",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Structured text styling and formatting with extensible rendering",
   "type": "commonjs",
   "main": "./dist/index.js",
