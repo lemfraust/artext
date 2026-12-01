@@ -1,9 +1,9 @@
 {
   "name": "artext",
   "author": "lemfraust",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Structured text styling and formatting with extensible rendering",
-    "repository": {
+  "repository": {
     "type": "git",
     "url": "git@github.com:lemfraust/artext.git"
   },
