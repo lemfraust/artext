@@ -10,15 +10,18 @@ const writers: { ansi: AnsiWriter; console: AnsiWriter | undefined; } = {
 
 const toConsole = (out: 'log' | 'error') => (...items: Artext[]): void => { console[out]((writers.console ?? writers.ansi)(...items)); };
 
+export * from './ArtextColors';
+export * from './ArtextProcessing';
+export * from './ArtextTypes';
 
 export const ax = freeze({
     ...styles,
-    
+
     link: createLink,
-    
+
     block: createBlockScope,
     segment: createSegmentScope,
-    
+
     let: createLetScope,
     env: createEnvScope,
 
