@@ -83,7 +83,8 @@ export abstract class ArtextWriterBase<C, R> extends Callable<(...items: Artext[
 
     abstract create(): C;
 
-    env(ctx: C): ArtextEnvironment { return {}; }
+    env(ctx: C): ArtextEnvironment;
+    env(_ctx: C): ArtextEnvironment { return {}; }
 
     abstract style(ctx: C, event: ArtextWriterEvent, data: ArtextStyle): void;
 
