@@ -61,6 +61,20 @@ export class ArtextStyleImpl extends Callable<(...items: Artext[]) => ArtextStyl
 
     entries() { return getStyleEntries(this.#state); }
 
+    equals(style: ArtextStyle): boolean {
+        const kinds = new Set([...Object.keys(this.#state), ...Object.keys(style.state)] as ArtextStyleKind[]);
+
+        for (const kind of kinds) {
+            const a = this.#state[kind];
+            const b = style.state[kind];
+
+            if ((a === null) !== (b === null) || a?.key !== b?.key)
+                return false;
+        }
+
+        return true;
+    }
+
     with(style: ArtextStyle): ArtextStyle {
         return new ArtextStyleImpl({ ...this.#state, ...style.state });
     }

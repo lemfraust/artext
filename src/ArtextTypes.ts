@@ -76,6 +76,8 @@ export interface ArtextStyle extends ArtextSpectrum<ArtextStyle> {
 
     entries(): IterableIterator<ArtextStyleArgs>;
 
+    equals(style: ArtextStyle): boolean;
+
     with(style: ArtextStyle): ArtextStyle;
 
     diff(to: ArtextStyle): ArtextStyle;
