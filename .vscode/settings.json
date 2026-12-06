@@ -1,23 +1,24 @@
 {
   "files.exclude": {
-    "**/.devcontainer": true,
-    "**/.vscode": true,
-    "**/.gitignore": true,
-
-    "**/package-lock.json": true,
-    "**/yarn.lock": true,
-    "**/pnpm-lock.yaml": true,
-    "**/bun.lock*": true,
-
-    "**/tsconfig*.json": true,
-
-    "**/eslint.config.*": true,
-    "**/.eslintrc*": true,
-    "**/oxlint.config.*": true,
-    "**/.oxlintrc*": true,
-
-    "**/node_modules": true,
-    "**/dist": true,
-    "**/*.tsbuildinfo": true
+    "**/.git": false,
+    "**/.svn": false,
+    "**/.hg": false,
+    "**/.DS_Store": false,
+    "**/Thumbs.db": false,
+    "**/.devcontainer": false,
+    "**/.vscode": false,
+    "**/.gitignore": false,
+    "**/package-lock.json": false,
+    "**/yarn.lock": false,
+    "**/pnpm-lock.yaml": false,
+    "**/bun.lock*": false,
+    "**/tsconfig*.json": false,
+    "**/eslint.config.*": false,
+    "**/.eslintrc*": false,
+    "**/oxlint.config.*": false,
+    "**/.oxlintrc*": false,
+    "**/node_modules": false,
+    "**/dist": false,
+    "**/*.tsbuildinfo": false
   }
 }

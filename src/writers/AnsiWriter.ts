@@ -1,7 +1,7 @@
 import { ArtextColor, ArtextColorKind } from "../ArtextColors";
 import { ArtextWriterBase, ArtextWriterEvent } from "../ArtextProcessing";
-import { styles } from "../ArtextStyle";
-import { ArtextStyle, ArtextStyleKind } from "../ArtextTypes";
+import { ArtextStyle, styles } from "../ArtextStyle";
+import { ArtextStyleKind } from "../ArtextTypes";
 
 type AnsiParams = (number | string)[];
 
@@ -170,7 +170,7 @@ export class AnsiWriter extends ArtextWriterBase<AnsiContext, string> {
         else
             this.text(ctx, `\x1b]8;;${to}\x1b\\${text}\x1b]8;;\x1b\\`);
     }
-    
+
     text(ctx: AnsiContext, value: string): void {
         if (!value) return;
 
