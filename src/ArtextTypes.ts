@@ -1,4 +1,5 @@
-import { ArtextColor, ArtextSpectrum } from "./ArtextColors";
+import type { ArtextColor } from "./ArtextColors";
+import type { ArtextStyle } from "./ArtextStyle";
 import { freeze } from "./util";
 
 export type ArtextIntensity = 'dim' | 'bold' | 'boldim';
@@ -53,69 +54,12 @@ export type ArtextStyleScope = ArtextScope<'style', ArtextStyle>;
 export type Artext = string | ArtextLink | ArtextBlockScope | ArtextSegmentScope | ArtextStyleScope | ArtextEnvironmentScope | ArtextConditionalScope | Artext[];
 
 
-export interface ArtextStyleSelector {
-    (...kinds: ArtextStyleKind[]): ArtextStyle;
-
-    readonly intensity: ArtextStyle;
-    readonly italic: ArtextStyle;
-    readonly underline: ArtextStyle;
-    readonly strike: ArtextStyle;
-    readonly blink: ArtextStyle;
-    readonly inverse: ArtextStyle;
-    readonly hidden: ArtextStyle;
-
-    readonly fore: ArtextStyle;
-    readonly back: ArtextStyle;
-    readonly under: ArtextStyle;
-}
-
-export interface ArtextStyle extends ArtextSpectrum<ArtextStyle> {
-    (...elements: Artext[]): ArtextStyleScope;
-
-    get state(): ArtextStyleState;
-
-    entries(): IterableIterator<ArtextStyleArgs>;
-
-    equals(style: ArtextStyle): boolean;
-
-    with(style: ArtextStyle): ArtextStyle;
-
-    diff(to: ArtextStyle): ArtextStyle;
-
-    readonly reset: ArtextStyle;
-
-    readonly not: ArtextStyleSelector;
-    readonly inherit: ArtextStyleSelector;
-
-    readonly bold: ArtextStyle;
-    readonly dim: ArtextStyle;
-    readonly boldim: ArtextStyle;
-
-    readonly italic: ArtextStyle;
-    readonly underline: ArtextStyle;
-    readonly single: ArtextStyle;
-    readonly double: ArtextStyle;
-    readonly curly: ArtextStyle;
-    readonly dotted: ArtextStyle;
-    readonly dashed: ArtextStyle;
-    readonly overline: ArtextStyle;
-    readonly strike: ArtextStyle;
-    readonly blink: ArtextStyle;
-    readonly inverse: ArtextStyle;
-    readonly hidden: ArtextStyle;
-
-    readonly fore: ArtextSpectrum<ArtextStyle>;
-    readonly back: ArtextSpectrum<ArtextStyle>;
-    readonly under: ArtextSpectrum<ArtextStyle>;
-};
-
-
 // Util
 export type ArtextStyleArgs = { [K in ArtextStyleKind]: [kind: K, style: ArtextStyleValue<ArtextStyleParts[K]> | null] }[ArtextStyleKind];
 
-export function* getStyleEntries(change: ArtextStyleState): IterableIterator<ArtextStyleArgs> {
-    for (const kind of Object.keys(change) as ArtextStyleKind[]) {
-        const style = change[kind];
+export function* getStyleEntries(state: ArtextStyleState): IterableIterator<ArtextStyleArgs> {
+    for (const kind of Object.keys(state) as ArtextStyleKind[]) {
+        const style = state[kind];
 
         if (style !== undefined)
             yield [kind, style] as ArtextStyleArgs;
@@ -129,14 +73,14 @@ export const createBlockScope = (...items: Artext[]): ArtextBlockScope => freeze
 export const createSegmentScope = (...items: Artext[]): ArtextSegmentScope => freeze({ type: 'segment', data: undefined, items: freeze(items) });
 
 
-const createEnviornmentScope = (env: ArtextEnvironment, replace: boolean) => {
+const createEnvironmentScope = (env: ArtextEnvironment, replace: boolean) => {
     const data = freeze({ env: freeze({ ...env }), replace });
 
     return (...items: Artext[]): ArtextEnvironmentScope => freeze({ type: 'env', data, items: freeze(items) });
 };
-export const createEnvScope = (env: ArtextEnvironment) => createEnviornmentScope(env, true);
+export const createEnvScope = (env: ArtextEnvironment) => createEnvironmentScope(env, true);
 
-export const createLetScope = (env: ArtextEnvironment) => createEnviornmentScope(env, false);
+export const createLetScope = (env: ArtextEnvironment) => createEnvironmentScope(env, false);
 
 
 const createConditionalScope = (on: ArtextConditionValue, equals: boolean) =>

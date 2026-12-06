@@ -1,63 +1,40 @@
-import { ArtextColor, ArtextColorFunction, ArtextColorKind, ArtextNamedColor, ArtextRGBFunction, ArtextSpectrum, rgbFunctionMaker } from "./ArtextColors";
-import { Artext, ArtextStyle, ArtextStyleKind, ArtextStyleParts, ArtextStyleScope, ArtextStyleSelector, ArtextStyleState, getStyleEntries } from "./ArtextTypes";
+import {
+    ArtextColor,
+    ArtextNamedColor,
+    rgbFunctionMaker,
+    type ArtextColorFunction,
+    type ArtextColorKind,
+    type ArtextRGBFunction,
+    type ArtextSpectrum
+} from "./ArtextColors";
+import {
+    getStyleEntries,
+    type Artext,
+    type ArtextStyleKind,
+    type ArtextStyleParts,
+    type ArtextStyleScope,
+    type ArtextStyleState
+} from "./ArtextTypes";
 import { Callable, freeze } from "./util";
-
-type ArtextStyleMode = 'reset' | 'inherit';
-
-class ArtextStyleSelectorImpl extends Callable<(...kinds: ArtextStyleKind[]) => ArtextStyle> implements ArtextStyleSelector {
-    #style: ArtextStyleImpl;
-    #mode: ArtextStyleMode;
-
-    constructor(style: ArtextStyleImpl, mode: ArtextStyleMode) {
-        super((...kinds: ArtextStyleKind[]) => { return this.#select(...kinds); });
-
-        this.#style = style;
-        this.#mode = mode;
-    }
-
-    #select(...kinds: ArtextStyleKind[]): ArtextStyleImpl {
-        const intended = this.#mode === 'inherit' ? undefined : null;
-
-        if (kinds.every(kind => this.#style.state[kind] === intended))
-            return this.#style;
-
-        const state = { ...this.#style.state };
-
-        for (const kind of kinds) {
-            if (this.#mode === 'inherit')
-                delete state[kind];
-            else
-                state[kind] = null;
-        }
-
-        return new ArtextStyleImpl(state);
-    }
-
-    get intensity(): ArtextStyle { return this.#select('intensity'); }
-    get italic(): ArtextStyle { return this.#select('italic'); }
-    get underline(): ArtextStyle { return this.#select('underline'); }
-    get overline(): ArtextStyle { return this.#select('overline'); }
-    get strike(): ArtextStyle { return this.#select('strike'); }
-    get blink(): ArtextStyle { return this.#select('blink'); }
-    get inverse(): ArtextStyle { return this.#select('inverse'); }
-    get hidden(): ArtextStyle { return this.#select('hidden'); }
-    get fore(): ArtextStyle { return this.#select('fore'); }
-    get back(): ArtextStyle { return this.#select('back'); }
-    get under(): ArtextStyle { return this.#select('under'); }
-}
 
 type MakeStyleArgs = { [K in ArtextStyleKind]: [kind: K, key: string, value: ArtextStyleParts[K]] }[ArtextStyleKind];
 
-export class ArtextStyleImpl extends Callable<(...items: Artext[]) => ArtextStyleScope> implements ArtextStyle {
-    #state: ArtextStyleState;
+export class ArtextStyle extends Callable<(...items: Artext[]) => ArtextStyleScope> {
+    #state: ArtextStyleState = freeze({});
 
-    constructor(state: ArtextStyleState = {}) {
-        super((...elements: Artext[]) => (freeze({ type: 'style', data: this, items: freeze([...elements]) })));
-
-        this.#state = freeze(state);
+    constructor() {
+        super((...items: Artext[]) => (freeze({ type: 'style', data: this, items: freeze(items) })));
     }
 
-    get state() { return this.#state; }
+    static #new(state: ArtextStyleState): ArtextStyle {
+        const style = new ArtextStyle();
+
+        style.#state = freeze(state);
+
+        return style;
+    }
+
+    get state(): Readonly<ArtextStyleState> { return this.#state; }
 
     entries() { return getStyleEntries(this.#state); }
 
@@ -76,7 +53,7 @@ export class ArtextStyleImpl extends Callable<(...items: Artext[]) => ArtextStyl
     }
 
     with(style: ArtextStyle): ArtextStyle {
-        return new ArtextStyleImpl({ ...this.#state, ...style.state });
+        return ArtextStyle.#new({ ...this.#state, ...style.state });
     }
 
     diff(to: ArtextStyle): ArtextStyle {
@@ -94,18 +71,35 @@ export class ArtextStyleImpl extends Callable<(...items: Artext[]) => ArtextStyl
             change[kind] = after ?? null;
         }
 
-        return new ArtextStyleImpl(change);
+        return ArtextStyle.#new(change);
     }
 
-    #combine(...[kind, key, value]: MakeStyleArgs): ArtextStyleImpl {
+    clear(value: null | undefined, ...kinds: ArtextStyleKind[]): ArtextStyle {
+        let state = this.#state;
+
+        for (const kind of kinds) {
+            if (state[kind] !== value) {
+                if (state === this.#state)
+                    state = { ...state };
+
+                if (value === null)
+                    state[kind] = null;
+                else
+                    delete state[kind];
+            }
+        }
+
+        return state === this.#state ? this : ArtextStyle.#new(state);
+    }
+
+
+    #combine(...[kind, key, value]: MakeStyleArgs): ArtextStyle {
         const current = this.#state[kind];
 
         if (current?.key === key) return this;
 
-        return new ArtextStyleImpl({ ...this.#state, [kind]: freeze({ key, value: freeze(value) }) });
+        return ArtextStyle.#new({ ...this.#state, [kind]: freeze({ key, value: freeze(value) }) });
     }
-
-    #make(...args: MakeStyleArgs): ArtextStyleImpl { return this.#combine(...args); }
 
     #makeIndexColor(kind: ArtextColorKind): ArtextColorFunction<ArtextStyle> {
         return (color) => {
@@ -113,12 +107,12 @@ export class ArtextStyleImpl extends Callable<(...items: Artext[]) => ArtextStyl
 
             const key = ArtextColor.stringify(value);
 
-            return this.#make(kind, key, value);
+            return this.#combine(kind, key, value);
         };
     }
 
     #makeRGBColor(kind: ArtextColorKind): ArtextRGBFunction<ArtextStyle> {
-        return rgbFunctionMaker((value, text) => this.#make(kind, text, value));
+        return rgbFunctionMaker((value, text) => this.#combine(kind, text, value));
     }
 
     #makeArtextSpectrum(kind: ArtextColorKind): ArtextSpectrum<ArtextStyle> {
@@ -137,9 +131,10 @@ export class ArtextStyleImpl extends Callable<(...items: Artext[]) => ArtextStyl
         return freeze(spectrum as ArtextSpectrum<ArtextStyle>);
     }
 
-    static get empty() { return this.#empty; } static #empty = new ArtextStyleImpl;
 
-    get reset(): ArtextStyle { return ArtextStyleImpl.#reset; } static #reset = new ArtextStyleImpl({
+    static get empty() { return ArtextStyle.#empty; } static #empty = new ArtextStyle;
+
+    get reset(): ArtextStyle { return ArtextStyle.#reset; } static #reset = ArtextStyle.#new({
         fore: null,
         back: null,
         under: null,
@@ -153,9 +148,9 @@ export class ArtextStyleImpl extends Callable<(...items: Artext[]) => ArtextStyl
         hidden: null
     } satisfies Record<ArtextStyleKind, null>);
 
-    get not(): ArtextStyleSelector { return new ArtextStyleSelectorImpl(this, 'reset'); }
+    get not(): ArtextStyleSelector { return new ArtextStyleSelector(this, null); }
 
-    get inherit(): ArtextStyleSelector { return new ArtextStyleSelectorImpl(this, 'inherit'); }
+    get inherit(): ArtextStyleSelector { return new ArtextStyleSelector(this, undefined); }
 
     get bold(): ArtextStyle { return this.#combine('intensity', 'bold', 'bold'); }
     get dim(): ArtextStyle { return this.#combine('intensity', 'dim', 'dim'); }
@@ -163,12 +158,12 @@ export class ArtextStyleImpl extends Callable<(...items: Artext[]) => ArtextStyl
 
     get italic(): ArtextStyle { return this.#combine('italic', 'italic', true); }
 
-    get underline(): ArtextStyle { return this.#combine('underline', 'underline', 'single'); }
-    get single(): ArtextStyle { return this.#combine('underline', 'underline', 'single'); }
-    get double(): ArtextStyle { return this.#combine('underline', 'underline', 'double'); }
-    get curly(): ArtextStyle { return this.#combine('underline', 'underline', 'curly'); }
-    get dotted(): ArtextStyle { return this.#combine('underline', 'underline', 'dotted'); }
-    get dashed(): ArtextStyle { return this.#combine('underline', 'underline', 'dashed'); }
+    get underline(): ArtextStyle { return this.single; }
+    get single(): ArtextStyle { return this.#combine('underline', 'single', 'single'); }
+    get double(): ArtextStyle { return this.#combine('underline', 'double', 'double'); }
+    get curly(): ArtextStyle { return this.#combine('underline', 'curly', 'curly'); }
+    get dotted(): ArtextStyle { return this.#combine('underline', 'dotted', 'dotted'); }
+    get dashed(): ArtextStyle { return this.#combine('underline', 'dashed', 'dashed'); }
 
     get overline(): ArtextStyle { return this.#combine('overline', 'overline', true); }
     get strike(): ArtextStyle { return this.#combine('strike', 'strike', true); }
@@ -201,29 +196,47 @@ export class ArtextStyleImpl extends Callable<(...items: Artext[]) => ArtextStyl
     get rgb() { return this.fore.rgb; }
 }
 
+export class ArtextStyleSelector extends Callable<(...kinds: ArtextStyleKind[]) => ArtextStyle> {
+    constructor(style: ArtextStyle, value: null | undefined) {
+        super((...kinds: ArtextStyleKind[]) => style.clear(value, ...kinds));
+    }
+
+    get intensity(): ArtextStyle { return this('intensity'); }
+    get italic(): ArtextStyle { return this('italic'); }
+    get underline(): ArtextStyle { return this('underline'); }
+    get overline(): ArtextStyle { return this('overline'); }
+    get strike(): ArtextStyle { return this('strike'); }
+    get blink(): ArtextStyle { return this('blink'); }
+    get inverse(): ArtextStyle { return this('inverse'); }
+    get hidden(): ArtextStyle { return this('hidden'); }
+    get fore(): ArtextStyle { return this('fore'); }
+    get back(): ArtextStyle { return this('back'); }
+    get under(): ArtextStyle { return this('under'); }
+}
+
 export const styles = freeze({
-    empty: ArtextStyleImpl.empty,
-    not: ArtextStyleImpl.empty.not,
-    inherit: ArtextStyleImpl.empty.inherit,
-    reset: ArtextStyleImpl.empty.reset,
-    bold: ArtextStyleImpl.empty.bold,
-    dim: ArtextStyleImpl.empty.dim,
-    boldim: ArtextStyleImpl.empty.boldim,
-    italic: ArtextStyleImpl.empty.italic,
-    underline: ArtextStyleImpl.empty.underline,
-    single: ArtextStyleImpl.empty.single,
-    double: ArtextStyleImpl.empty.double,
-    curly: ArtextStyleImpl.empty.curly,
-    dotted: ArtextStyleImpl.empty.dotted,
-    dashed: ArtextStyleImpl.empty.dashed,
-    overline: ArtextStyleImpl.empty.overline,
-    strike: ArtextStyleImpl.empty.strike,
-    blink: ArtextStyleImpl.empty.blink,
-    inverse: ArtextStyleImpl.empty.inverse,
-    hidden: ArtextStyleImpl.empty.hidden,
-    fore: ArtextStyleImpl.empty.fore,
-    back: ArtextStyleImpl.empty.back,
-    under: ArtextStyleImpl.empty.back,
-    ...ArtextStyleImpl.empty.fore
+    empty: ArtextStyle.empty,
+    not: ArtextStyle.empty.not,
+    inherit: ArtextStyle.empty.inherit,
+    reset: ArtextStyle.empty.reset,
+    bold: ArtextStyle.empty.bold,
+    dim: ArtextStyle.empty.dim,
+    boldim: ArtextStyle.empty.boldim,
+    italic: ArtextStyle.empty.italic,
+    underline: ArtextStyle.empty.underline,
+    single: ArtextStyle.empty.single,
+    double: ArtextStyle.empty.double,
+    curly: ArtextStyle.empty.curly,
+    dotted: ArtextStyle.empty.dotted,
+    dashed: ArtextStyle.empty.dashed,
+    overline: ArtextStyle.empty.overline,
+    strike: ArtextStyle.empty.strike,
+    blink: ArtextStyle.empty.blink,
+    inverse: ArtextStyle.empty.inverse,
+    hidden: ArtextStyle.empty.hidden,
+    fore: ArtextStyle.empty.fore,
+    back: ArtextStyle.empty.back,
+    under: ArtextStyle.empty.under,
+    ...ArtextStyle.empty.fore
 });
 

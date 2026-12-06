@@ -1,5 +1,8 @@
-import { Artext, ArtextConditionValue, ArtextEnvironment, ArtextStyle } from "./ArtextTypes";
-import { Callable, freeze } from "./util";
+import type { ArtextStyle } from "./ArtextStyle";
+import type { Artext, ArtextConditionValue, ArtextEnvironment } from "./ArtextTypes";
+import { Callable } from "./util";
+
+const freeze = Object.freeze;
 
 export type ArtextWriterEvent = 'enter' | 'exit';
 
@@ -20,6 +23,39 @@ export interface ArtextWriter<C, R> {
 
     finish(ctx: C): R;
 };
+
+export abstract class ArtextWriterBase<C, R> extends Callable<(...items: Artext[]) => R> implements ArtextWriter<C, R> {
+    constructor() {
+        super((...items: Artext[]) => {
+            const ctx = this.create();
+
+            const env = this.env(ctx);
+
+            processArtext(ctx, items, this, env);
+
+            return this.finish(ctx);
+        });
+    }
+
+    abstract create(): C;
+
+    env(ctx: C): ArtextEnvironment;
+    env(_ctx: C): ArtextEnvironment { return {}; }
+
+    abstract style(ctx: C, event: ArtextWriterEvent, data: ArtextStyle): void;
+
+    abstract block(ctx: C, event: ArtextWriterEvent): void;
+
+    abstract segment(ctx: C, event: ArtextWriterEvent): void;
+
+    abstract link(ctx: C, to: string, text: string): void;
+
+    abstract text(ctx: C, value: string): void;
+
+    abstract finish(ctx: C): R;
+}
+
+
 
 const evaluateCondition = (on: ArtextConditionValue, env: ArtextEnvironment): boolean => {
     if (typeof on === 'boolean')
@@ -66,35 +102,3 @@ const processArtext = <C, R>(
         writer[item.type](ctx, 'exit', item.data as any);
     }
 };
-
-
-export abstract class ArtextWriterBase<C, R> extends Callable<(...items: Artext[]) => R> implements ArtextWriter<C, R> {
-    constructor() {
-        super((...items: Artext[]) => {
-            const ctx = this.create();
-
-            const env = this.env(ctx);
-
-            processArtext(ctx, items, this, env);
-
-            return this.finish(ctx);
-        });
-    }
-
-    abstract create(): C;
-
-    env(ctx: C): ArtextEnvironment;
-    env(_ctx: C): ArtextEnvironment { return {}; }
-
-    abstract style(ctx: C, event: ArtextWriterEvent, data: ArtextStyle): void;
-
-    abstract block(ctx: C, event: ArtextWriterEvent): void;
-
-    abstract segment(ctx: C, event: ArtextWriterEvent): void;
-
-    abstract link(ctx: C, to: string, text: string): void;
-
-    abstract text(ctx: C, value: string): void;
-
-    abstract finish(ctx: C): R;
-}
