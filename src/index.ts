@@ -38,3 +38,8 @@ export const ax = freeze({
     get console(): AnsiWriter { return writers.console ?? writers.ansi; },
     set console(writer: AnsiWriter | undefined) { writers.console = writer; },
 });
+
+
+const result = ax.aqua`Hello ${ax.red`world`}!`
+
+ax.log(result)
