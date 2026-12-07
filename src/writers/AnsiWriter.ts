@@ -221,6 +221,6 @@ export class AnsiWriter extends ArtextWriterBase<AnsiContext, string> {
     indent(value: string) { return this.new({ indent: value }); }
 
     indentstyle(value?: ArtextStyle) { return this.new({ indentstyle: value }); }
-}
 
-export const ansiWriter = new AnsiWriter();
+    static get default() { return this.#default; }; static #default = new AnsiWriter();
+}
