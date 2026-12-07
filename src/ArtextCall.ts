@@ -1,4 +1,4 @@
-import { Artext } from "./ArtextTypes";
+import type { Artext } from "./ArtextTypes";
 
 export interface ArtextCall<R> {
     (...items: Artext[]): R;
