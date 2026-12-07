@@ -1,7 +1,7 @@
 {
   "name": "artext",
   "author": "lemfraust",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Structured text styling and formatting with extensible rendering",
   "repository": {
     "type": "git",
@@ -27,7 +27,17 @@
     "watch": "tsx watch src/index.ts",
     "once": "tsx src/index.ts"
   },
-  "keywords": [],
+  "keywords": [
+    "ansi",
+    "terminal",
+    "cli",
+    "color",
+    "styling",
+    "formatting",
+    "structured-text",
+    "tagged-template",
+    "typescript"
+  ],
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^26.6.4",

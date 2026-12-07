@@ -1,4 +1,5 @@
 import { artextCall, ArtextCall } from "./ArtextCall";
+import { ArtextWriter } from "./ArtextProcessing";
 import { styles } from "./ArtextStyle";
 import { Artext, ArtextEnvironment, createBlockScope, createEitherScope, createEnvScope, createIfScope, createLetScope, createLink, createSegmentScope, createUnlessScope } from "./ArtextTypes";
 import { Callable, freeze } from "./util";
@@ -6,7 +7,7 @@ import { AnsiWriter } from "./writers/AnsiWriter";
 
 export type ArtextConfig = {
     ansi?: AnsiWriter;
-    console?: AnsiWriter;
+    console?: ArtextWriter<unknown, string>;
     envbase?: ArtextEnvironment;
 };
 
