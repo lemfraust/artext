@@ -23,8 +23,8 @@ export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof style
 
         if (envbase !== undefined) {
             envbase = freeze({ ...envbase });
-            ansi = ansi.env(envbase);
-            console = console?.env(envbase);
+            ansi = ansi.envbase(envbase);
+            console = console?.envbase(envbase);
         }
 
         this.#config = freeze({ ...config, envbase });

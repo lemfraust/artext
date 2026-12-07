@@ -10,7 +10,7 @@ export type ArtextWriterEvent = 'enter' | 'exit';
 export interface ArtextWriter<C, R> extends ArtextCall<R> {
     (...items: Artext[]): R;
 
-    env(value: ArtextEnvironment): ArtextWriter<C, R>;
+    envbase(value: ArtextEnvironment): ArtextWriter<C, R>;
 
     create(): C;
 
@@ -41,7 +41,7 @@ export abstract class ArtextWriterBase<C, R> extends Callable<ArtextCall<R>> imp
         }));
     }
 
-    abstract env(value: ArtextEnvironment): ArtextWriterBase<C, R>;
+    abstract envbase(value: ArtextEnvironment): ArtextWriterBase<C, R>;
 
     abstract create(): C;
 

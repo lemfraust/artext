@@ -210,7 +210,7 @@ export class AnsiWriter extends ArtextWriterBase<AnsiContext, string> {
         return new AnsiWriter(overwrite ? { ...config } : { ...this.config, ...config });
     }
 
-    env(value: ArtextEnvironment) { return this.new({ env: value }); };
+    envbase(value: ArtextEnvironment) { return this.new({ env: value }); };
 
     rootblock(value: boolean = true) { return this.new({ rootblock: value }); };
 
