@@ -9,4 +9,4 @@ export { AnsiWriter, type AnsiConfig, type AnsiContext, type AnsiState } from '.
 export { ArtextStyle, ArtextStyleSelector } from './ArtextStyle';
 export type { ArtextCall } from './ArtextCall';
 
-export const ax = ArtextInstance.new();
+export const ax = new ArtextInstance();

@@ -12,8 +12,7 @@ export type ArtextConfig = {
 
 export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof styles> {
     readonly #config: Readonly<ArtextConfig>;
-    readonly #ansi: AnsiWriter;
-    readonly #console: AnsiWriter;
+    readonly #actual: Readonly<Required<ArtextConfig>>;
 
     constructor(config: ArtextConfig = {}) {
         super(Object.assign(artextCall((...items) => items), styles));
@@ -22,25 +21,37 @@ export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof style
         let console = config.console;
         let envbase = config.envbase;
 
-        if (envbase) {
+        if (envbase !== undefined) {
             envbase = freeze({ ...envbase });
             ansi = ansi.env(envbase);
             console = console?.env(envbase);
         }
 
         this.#config = freeze({ ...config, envbase });
-        this.#ansi = ansi;
-        this.#console = console ?? ansi;
+
+        this.#actual = freeze({
+            ansi,
+            console: console ?? ansi,
+            envbase: envbase ?? freeze({})
+        });
+
         freeze(this);
     }
 
-    static new(config: ArtextConfig = {}): ArtextInstance {
-        return new ArtextInstance(config);
+    // took away static new - theres no reason for it?
+    #new(base: ArtextConfig, config: ArtextConfig | ((config: Readonly<Required<ArtextConfig>>) => ArtextConfig)) {
+        const result = typeof config === 'function' ? config(this.#actual) : config;
+
+        return new ArtextInstance({ ...base, ...result });
     }
 
-    get new() { return ArtextInstance.new; }
+    from(config: ArtextConfig | ((config: Readonly<Required<ArtextConfig>>) => ArtextConfig)) {
+        return this.#new({}, config);
+    }
 
-    with(config: ArtextConfig) { return ArtextInstance.new({ ...this.#config, ...config }); }
+    with(config: ArtextConfig | ((config: Readonly<Required<ArtextConfig>>) => ArtextConfig)) {
+        return this.#new(this.#config, config);
+    }
 
     get envbase() { return this.#config.envbase; }
 
@@ -56,10 +67,10 @@ export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof style
     get unless() { return createUnlessScope; }
     get either() { return createEitherScope; }
 
-    get ansi() { return this.#ansi; }
-    get console() { return this.#console; }
+    get ansi() { return this.#actual.ansi; }
+    get console() { return this.#actual.console; }
 
-    get log() { return this.#log; } readonly #log = artextCall((...items) => { console.log(this.#console(...items)); });
-    get error() { return this.#error; } readonly #error = artextCall((...items) => { console.error(this.#console(...items)); });
+    get log() { return this.#log; } readonly #log = artextCall((...items) => { console.log(this.#actual.console(...items)); });
+    get error() { return this.#error; } readonly #error = artextCall((...items) => { console.error(this.#actual.console(...items)); });
 }
 
