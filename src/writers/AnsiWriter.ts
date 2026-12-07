@@ -1,7 +1,7 @@
 import { ArtextColor, ArtextColorKind } from "../ArtextColors";
 import { ArtextWriterBase, ArtextWriterEvent } from "../ArtextProcessing";
 import { ArtextStyle, styles } from "../ArtextStyle";
-import { ArtextStyleKind } from "../ArtextTypes";
+import { ArtextEnvironment, ArtextStyleKind } from "../ArtextTypes";
 
 type AnsiParams = (number | string)[];
 
@@ -93,6 +93,7 @@ export type AnsiContext = {
 };
 
 export type AnsiConfig = {
+    env?: ArtextEnvironment,
     rootblock?: boolean;
     plain?: boolean;
     indent?: string;
@@ -104,11 +105,12 @@ export class AnsiWriter extends ArtextWriterBase<AnsiContext, string> {
     #config: AnsiConfig;
 
     constructor(config: AnsiConfig = {}) {
-        super();
+        super(config.env);
         this.#config = config;
     }
 
     get config() { return this.#config; }
+
 
     create(): AnsiContext {
         return {
@@ -208,8 +210,9 @@ export class AnsiWriter extends ArtextWriterBase<AnsiContext, string> {
         return new AnsiWriter(overwrite ? { ...config } : { ...this.config, ...config });
     }
 
+    envbase(value: ArtextEnvironment) { return this.new({ env: value }); };
 
-    rootblock(value: boolean = true) { return this.new({ rootblock: value }); }
+    rootblock(value: boolean = true) { return this.new({ rootblock: value }); };
 
     plain(value: boolean = true) { return this.new({ plain: value }); }
 
@@ -218,6 +221,6 @@ export class AnsiWriter extends ArtextWriterBase<AnsiContext, string> {
     indent(value: string) { return this.new({ indent: value }); }
 
     indentstyle(value?: ArtextStyle) { return this.new({ indentstyle: value }); }
-}
 
-export const ansiWriter = new AnsiWriter();
+    static get default() { return this.#default; }; static #default = new AnsiWriter();
+}

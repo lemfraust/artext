@@ -1,3 +1,4 @@
+import { artextCall, ArtextCall } from "./ArtextCall";
 import type { ArtextStyle } from "./ArtextStyle";
 import type { Artext, ArtextConditionValue, ArtextEnvironment } from "./ArtextTypes";
 import { Callable } from "./util";
@@ -6,8 +7,10 @@ const freeze = Object.freeze;
 
 export type ArtextWriterEvent = 'enter' | 'exit';
 
-export interface ArtextWriter<C, R> {
+export interface ArtextWriter<C, R> extends ArtextCall<R> {
     (...items: Artext[]): R;
+
+    envbase(value: ArtextEnvironment): ArtextWriter<C, R>;
 
     create(): C;
 
@@ -24,23 +27,23 @@ export interface ArtextWriter<C, R> {
     finish(ctx: C): R;
 };
 
-export abstract class ArtextWriterBase<C, R> extends Callable<(...items: Artext[]) => R> implements ArtextWriter<C, R> {
-    constructor() {
-        super((...items: Artext[]) => {
+export abstract class ArtextWriterBase<C, R> extends Callable<ArtextCall<R>> implements ArtextWriter<C, R> {
+
+    constructor(env: ArtextEnvironment = {}) {
+        const _env = freeze({ ...env });
+
+        super(artextCall((...items) => {
             const ctx = this.create();
 
-            const env = this.env(ctx);
-
-            processArtext(ctx, items, this, env);
+            processArtext(ctx, items, this, _env);
 
             return this.finish(ctx);
-        });
+        }));
     }
 
-    abstract create(): C;
+    abstract envbase(value: ArtextEnvironment): ArtextWriterBase<C, R>;
 
-    env(ctx: C): ArtextEnvironment;
-    env(_ctx: C): ArtextEnvironment { return {}; }
+    abstract create(): C;
 
     abstract style(ctx: C, event: ArtextWriterEvent, data: ArtextStyle): void;
 

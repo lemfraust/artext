@@ -9,38 +9,66 @@ Structured text styling and formatting with extensible rendering.
 ```ts
 import { ax } from 'artext';
 
-ax.log(ax.green('Artext'));
+ax.log(ax.green`Artext`);
 
-ax.log(ax.red('Hello'), ', ', ax.bold.blue('World'), '!');
+ax.log`Hello ${ax.bold.blue`World`}!`;
 
-ax.log(
-    ax.bold.aqua('Server'),
+ax.with(({ ansi }) => ({ ansi: ansi.rootblock() })).log(
+    ax.bold.aqua`Server`,
     ax.block(
-        ax.segment('Host: ', ax.green('localhost')),
-        ax.segment('Port: ', ax.yellow('3000'))
+        ax.segment`Host: ${ax.green`localhost`}`,
+        ax.segment`Port: ${ax.yellow`3000`}`
     )
 );
 ```
 
 Artext composes text into a structure that is rendered by a writer.
-Items can be strings, links, scopes, or arrays of items, and are
-concatenated without implicit spacing.
+Items can be strings, links, scopes, or arrays of items.
 
-- `ax.ansi(...items)` returns an ANSI string.
+Adjacent text items are concatenated without implicit spacing.
+
+- `ax.ansi(...items)` returns an Ansi string.
 - `ax.log(...items)` writes to `console.log`.
 - `ax.error(...items)` writes to `console.error`.
+
+## Composition
+
+Content can be composed using ordinary function calls or tagged
+template literals.
+
+```ts
+// Equivalent expressions
+ax.aqua('Hello ', ax.red('world'), '!');
+ax.aqua`Hello ${ax.red`world`}!`;
+```
+
+Unlike ordinary template literals, tagged template interpolations
+retain their structure rather than being converted to strings.
+
+The `ax` instance itself is callable and returns an array of items
+without introducing a scope.
+
+```ts
+const message = ax`Hello ${ax.red`world`}!`;
+
+ax.log(message);
+
+const output = ax.ansi(message);
+```
+
+Content can be reused across different instances and writers.
 
 ## Styles
 
 Styles are immutable, callable, chainable, and reusable.
 
 ```ts
-ax.bold.red('Hello');
-ax.italic.white.back.navy('Hello');
+ax.bold.red`Hello`;
+ax.italic.white.back.navy`Hello`;
 
 const intense = ax.bold.red;
 
-ax.error(intense('Invalid input'));
+ax.error(intense`Invalid input`);
 ```
 
 ### Style Kinds and Modifiers
@@ -71,6 +99,9 @@ ax.bold.italic;  // Bold and italic
 ax.double.curly; // Curly underline
 ```
 
+`.boldim` combines bold and dim intensity.
+`.underline` is equivalent to `.single`.
+
 ### Colors
 
 Foreground (`fore`), background (`back`), and underline (`under`)
@@ -83,7 +114,7 @@ ax.fore.red;
 ax.back.red;
 ax.under.red;
 
-ax.curly.white.back.navy.under.aqua('Hello');
+ax.curly.white.back.navy.under.aqua`Hello`;
 ```
 
 Each spectrum supports named colors, indexed colors (0–255),
@@ -96,7 +127,7 @@ The 16 named colors are:
 `aqua`, `white`.
 
 ```ts
-// Three ways to specify indexed color '9'
+// Three ways to specify indexed color 9 (red)
 ax.red;
 ax.color('red');
 ax.color(9);
@@ -115,11 +146,7 @@ Styles inherit unspecified kinds from their enclosing style scope.
 The enclosing style is restored when the nested scope ends.
 
 ```ts
-ax.red.bold(
-    'Bold red ',
-    ax.blue('Bold blue '),
-    'Bold red again'
-);
+ax.red.bold`Bold red ${ax.blue`Bold blue`} Bold red again`;
 ```
 
 ### Reset and Inheritance
@@ -149,11 +176,11 @@ ax.reset.inherit('fore', 'back');
 ```ts
 ax.red.bold.italic(
     'Bold Italic Red ',
-    ax.not.intensity('Italic Red '),
-    ax.not('intensity', 'italic')('Normal Red '),
-    ax.not.fore('Bold Italic Default '),
-    ax.reset('Unstyled '),
-    ax.reset.inherit.fore('Normal Red')
+    ax.not.intensity`Italic Red `,
+    ax.not('intensity', 'italic')`Normal Red `,
+    ax.not.fore`Bold Italic Default `,
+    ax.reset`Unstyled `,
+    ax.reset.inherit.fore`Normal Red`
 );
 ```
 
@@ -164,13 +191,15 @@ ax.red.bold.italic(
 `A.diff(B)` returns the style representing the changes required
 to transition from A to B.
 
-`A.clear(value, ...kinds)` returns a style with the specified
+`A.clear(value, ...kinds)` returns a new style with the specified
 kinds explicitly reset (`null`) or removed (`undefined`).
 
 `A.equals(B)` returns whether the two styles have equivalent
 style declarations.
 
 All style operations leave the original styles unchanged.
+Operations that do not change any declarations may return
+the original style.
 
 ```ts
 const a = ax.bold.italic.red;
@@ -179,31 +208,30 @@ const b = ax.dim.blue;
 const c = a.with(b); // Equivalent to ax.dim.italic.blue
 const d = a.diff(b); // Equivalent to ax.dim.not.italic.blue
 
-const e = a.with(a.diff(b)); // Rendering-equivalent to b
-const f = b.with(b.diff(a)); // Equivalent to a
+const e = a.with(d);                   // Rendering-equivalent to b
+const f = e.clear(undefined, 'italic'); // Equivalent to b
+const g = b.with(b.diff(a));            // Equivalent to a
+const h = e.diff(b);                    // Equivalent to ax.empty
 
-const g = e.diff(b); // Equivalent to ax.empty
-
-const h = a.clear(null, 'fore', 'italic');      // Equivalent to ax.bold.not('fore', 'italic')
-const i = a.clear(undefined, 'fore', 'italic'); // Equivalent to ax.bold
-const j = e.clear(undefined, 'italic');         // Equivalent to b
+const i = a.clear(null, 'fore', 'italic');      // Equivalent to ax.bold.not('fore', 'italic')
+const j = a.clear(undefined, 'fore', 'italic'); // Equivalent to ax.bold
 
 // Equality
-c.equals(ax.dim.italic.blue);            // true
-d.equals(ax.dim.not.italic.blue);        // true
-e.equals(b);                             // false (italic is explicitly reset)
-f.equals(a);                             // true
-g.equals(ax.empty);                      // true
-h.equals(ax.bold.not('fore', 'italic')); // true
-i.equals(ax.bold);                       // true
-h.equals(i);                             // false
-j.equals(b);                             // true
-
+c.equals(ax.dim.italic.blue);           // true
+d.equals(ax.dim.not.italic.blue);       // true
+e.equals(b);                           // false
+f.equals(b);                           // true
+g.equals(a);                           // true
+h.equals(ax.empty);                    // true
+i.equals(ax.bold.not('fore', 'italic')); // true
+j.equals(ax.bold);                     // true
+i.equals(j);                           // false
 ```
 
-Rendering equivalence does not imply equality. An explicitly
-reset kind and an inherited kind may render identically in
-isolation but behave differently within an enclosing style.
+Rendering equivalence does not imply declaration equality.
+An explicitly reset kind and an inherited kind may render
+identically in isolation but behave differently within an
+enclosing style.
 
 ## Structure
 
@@ -215,19 +243,19 @@ How blocks and segments are presented is determined by the writer.
 
 ```ts
 ax.log(
-    ax.segment(ax.bold('Application')),
+    ax.segment(ax.bold`Application`),
     ax.block(
-        ax.segment('Status: ', ax.green('Running')),
-        ax.segment('Network'),
+        ax.segment`Status: ${ax.green`Running`}`,
+        ax.segment`Network`,
         ax.block(
-            ax.segment('Host: localhost'),
-            ax.segment('Port: 3000')
+            ax.segment`Host: localhost`,
+            ax.segment`Port: 3000`
         )
     )
 );
 ```
 
-The built-in Ansi writer renders blocks using indentation and segments
+The Ansi writer renders blocks using indentation and segments
 using logical line boundaries.
 
 ```text
@@ -240,14 +268,14 @@ Application
 
 ## Links
 
-Links consist of a destination and an optional display text.
+Links consist of a destination and optional display text.
 When display text is omitted, the destination is used.
 
 ```ts
 ax.link('https://example.com');
 ax.link('https://example.com', 'Example');
 
-ax.aqua(ax.link('https://example.com', 'Example'));
+ax.aqua`Visit ${ax.link('https://example.com', 'Example')}`;
 ```
 
 The Ansi writer renders links using OSC 8 hyperlinks.
@@ -260,7 +288,7 @@ Conditions allow content to be selected at rendering time.
 ### Environments
 
 An environment is a collection of named booleans or predicates.
-The initial environment is supplied by the writer.
+The initial environment is supplied by the writer and defaults to `{}`.
 
 - `ax.let(environment)(...items)` extends the current environment.
 - `ax.env(environment)(...items)` replaces the current environment.
@@ -273,14 +301,15 @@ A condition can be a boolean, an environment key, or a predicate
 that receives the current environment. An unknown environment
 key evaluates to false.
 
-- `ax.if(condition)(...items)` renders items when the condition is true.
-- `ax.unless(condition)(...items)` renders items when the condition is false.
+- `ax.if(condition)(...items)` selects items when the condition is true.
+- `ax.unless(condition)(...items)` selects items when the condition is false.
 - `ax.either(condition)(items, otherwise)` selects between two alternatives.
 
 ```ts
 ax.if(true)('Always rendered');
 ax.if('debug')('Debug information');
-ax.unless(env => env.debug === true)('Production');
+ax.unless('debug')('Production');
+ax.if(env => env.debug === true)('Debug enabled');
 ```
 
 Each alternative passed to `either` is an item, which may itself
@@ -288,8 +317,8 @@ be an array or scope.
 
 ```ts
 const message = ax.either('debug')(
-    ax.yellow('Development'),
-    ax.green('Production')
+    ax.yellow`Development`,
+    ax.green`Production`
 );
 
 ax.log(ax.let({ debug: true })(message));  // Development
@@ -297,45 +326,148 @@ ax.log(ax.let({ debug: false })(message)); // Production
 ax.log(ax.env({})(message));              // Production
 ```
 
+## Instances
+
+The exported `ax` is the default Artext instance.
+
+Instances are callable, immutable, and independently configurable.
+All instances expose the same composition and styling API.
+
+`ax.from(config)` creates an instance using the default configuration
+as its starting point.
+
+`ax.with(config)` creates an instance using the current instance's
+configuration as its starting point.
+
+Neither operation modifies the original instance.
+
+```ts
+const app = ax.from({
+    ansi: ax.ansi.indent('    '),
+    envbase: { debug: true }
+});
+
+const prod = app.with({
+    envbase: { debug: false }
+});
+```
+
+### Configuration
+
+All configuration properties are optional.
+
+| Property | Description |
+| --- | --- |
+| `ansi` | Writer used by `.ansi()`. Defaults to the standard Ansi writer. |
+| `console` | Writer used by `.log()` and `.error()`. Defaults to the instance's Ansi writer. |
+| `envbase` | Initial environment applied to both writers. |
+
+When `envbase` is omitted, the configured writers retain their
+own initial environments.
+
+```ts
+const message = ax`Server ${ax.green`running`}${ax.if('debug')(' [DEBUG]')}`;
+
+app.log(message);  // Server running [DEBUG]
+prod.log(message); // Server running
+```
+
+Configuration properties can be removed by explicitly assigning
+`undefined` when deriving an instance.
+
+```ts
+app.with({ ansi: undefined });    // Restore the default Ansi writer
+app.with({ console: undefined }); // Restore console writer fallback
+app.with({ envbase: undefined }); // Remove the environment override
+```
+
+### Configuration Callbacks
+
+Both `from` and `with` accept a configuration object or a function
+that receives the current instance's resolved configuration and
+returns a configuration object.
+
+```ts
+const app = ax.with(({ ansi }) => ({
+    ansi: ansi.indent('    ').indentstyle(ax.gray)
+}));
+
+const plain = app.with(({ ansi }) => ({
+    console: ansi.plain()
+}));
+```
+
+Callbacks always receive the current instance's resolved configuration,
+regardless of whether `from` or `with` is used.
+
+```ts
+// Retains the existing configuration
+app.with(({ ansi }) => ({ ansi: ansi.isolate() }));
+
+// Starts from defaults, carrying over the specified writer
+app.from(({ ansi }) => ({ ansi: ansi.isolate() }));
+```
+
+Instances can also be configured for a single operation.
+
+```ts
+ax.with(({ ansi }) => ({ ansi: ansi.rootblock() })).log(
+    ax.bold`Application`,
+    ax.block(
+        ax.segment`Status: ${ax.green`Running`}`,
+        ax.segment`Port: ${ax.yellow`3000`}`
+    )
+);
+```
+
 ## Writers
 
 Writers render Artext structures into their respective output formats.
+
 Custom writers can be implemented by extending `ArtextWriterBase`.
 
-The included ANSI writer is configurable using a fluent API.
+The included Ansi writer is configurable using a fluent API.
 Configuration methods return a new writer without modifying the original.
 
 ```ts
-ax.ansi = ax.ansi.indent('    ');
-ax.ansi = ax.ansi.indent('│ ').indentstyle(ax.gray);
+const writer = ax.ansi
+    .indent('│ ')
+    .indentstyle(ax.gray)
+    .envbase({ debug: true });
 
-ax.console = ax.ansi.plain(true);
+const output = writer`Hello ${ax.red`world`}!`;
 ```
 
-Console output uses `ax.console`, falling back to `ax.ansi`
-when no console writer is explicitly configured.
+Writers can be used directly or supplied through an instance's
+configuration.
 
 ```ts
-ax.console = undefined; // Resume using ax.ansi
-ax.ansi = undefined;    // Restore the default ANSI writer
+const app = ax.with(({ ansi }) => ({
+    ansi: ansi.indent('    '),
+    console: ansi.plain()
+}));
 ```
+
+In this example, `app.ansi()` produces styled Ansi output,
+while `app.log()` and `app.error()` produce plain text.
 
 ### Ansi Configuration
 
 | Method | Description |
 | --- | --- |
-| `plain(value = true)` | Disables ANSI styling and hyperlink sequences. |
+| `plain(value = true)` | Disables Ansi styling and hyperlink sequences. |
 | `indent(value)` | Sets the string used for each level of indentation. |
 | `indentstyle(value?)` | Sets an independent style for indentation. When omitted, indentation inherits the surrounding style. |
-| `rootblock(value = true)` | Treats the root content as a block. |
-| `isolate(value = true)` | Isolates styling across logical line boundaries, allowing each logical line to be rendered independently. |
+| `rootblock(value = true)` | Treats the root content as a block, allowing child blocks to be indented. |
+| `isolate(value = true)` | Isolates styling between logical lines, allowing each logical line to be rendered independently. |
+| `envbase(value)` | Sets the writer's initial environment. |
 
 Use `.indentstyle(ax.empty)` to render indentation without styling.
 
 Isolation applies to logical line boundaries, not newline characters
 embedded within strings.
 
-ANSI styling support depends on the terminal.
+Ansi styling support depends on the terminal.
 
 ## TODO
 

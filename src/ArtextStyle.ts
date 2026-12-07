@@ -1,3 +1,4 @@
+import { ArtextCall, artextCall } from "./ArtextCall";
 import {
     ArtextColor,
     ArtextNamedColor,
@@ -9,7 +10,6 @@ import {
 } from "./ArtextColors";
 import {
     getStyleEntries,
-    type Artext,
     type ArtextStyleKind,
     type ArtextStyleParts,
     type ArtextStyleScope,
@@ -19,12 +19,14 @@ import { Callable, freeze } from "./util";
 
 type MakeStyleArgs = { [K in ArtextStyleKind]: [kind: K, key: string, value: ArtextStyleParts[K]] }[ArtextStyleKind];
 
-export class ArtextStyle extends Callable<(...items: Artext[]) => ArtextStyleScope> {
+
+export class ArtextStyle extends Callable<ArtextCall<ArtextStyleScope>> {
     #state: ArtextStyleState = freeze({});
 
     constructor() {
-        super((...items: Artext[]) => (freeze({ type: 'style', data: this, items: freeze(items) })));
+        super(artextCall<ArtextStyleScope>((...items) => freeze({ type: 'style', data: this, items: freeze(items) })));
     }
+
 
     static #new(state: ArtextStyleState): ArtextStyle {
         const style = new ArtextStyle();
