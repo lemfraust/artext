@@ -43,7 +43,7 @@ const numberColor = (index: number): ArtextColor => {
 const nameColor = (name: ArtextNamedColor): ArtextColor => {
     const result = nameMap.get(name);
 
-    if (!result)
+    if (result === undefined)
         throw new Error(`'${name}' is not a valid color name.`);
 
     return numberColor(result);

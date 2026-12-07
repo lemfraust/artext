@@ -2,6 +2,7 @@ import { ArtextColor, ArtextColorKind } from "../ArtextColors";
 import { ArtextWriterBase, ArtextWriterEvent } from "../ArtextProcessing";
 import { ArtextStyle, styles } from "../ArtextStyle";
 import { ArtextEnvironment, ArtextStyleKind } from "../ArtextTypes";
+import { freeze } from "../util";
 
 type AnsiParams = (number | string)[];
 
@@ -81,7 +82,7 @@ const ansiParams = (style: ArtextStyle): AnsiParams => {
 
 export type AnsiState = 'start' | 'open' | 'closed';
 
-export type AnsiContext = {
+type AnsiContext = {
     value: string;
     styles: ArtextStyle[];
     level: number;
@@ -102,11 +103,11 @@ export type AnsiConfig = {
 };
 
 export class AnsiWriter extends ArtextWriterBase<AnsiContext, string> {
-    #config: AnsiConfig;
+    readonly #config: Readonly<AnsiConfig>;
 
     constructor(config: AnsiConfig = {}) {
         super(config.env);
-        this.#config = config;
+        this.#config = Object.isFrozen(config) ? config : freeze({ ...config });
     }
 
     get config() { return this.#config; }
@@ -207,10 +208,10 @@ export class AnsiWriter extends ArtextWriterBase<AnsiContext, string> {
     }
 
     new(config: AnsiConfig, overwrite: boolean = false): AnsiWriter {
-        return new AnsiWriter(overwrite ? { ...config } : { ...this.config, ...config });
+        return new AnsiWriter(freeze(overwrite ? { ...config } : { ...this.config, ...config }));
     }
 
-    envbase(value: ArtextEnvironment) { return this.new({ env: value }); };
+    envbase(value: ArtextEnvironment) { return this.new({ env: freeze(value) }); };
 
     rootblock(value: boolean = true) { return this.new({ rootblock: value }); };
 

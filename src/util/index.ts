@@ -30,7 +30,7 @@ const hexCheck = (values: number | Record<string, number>, digits: number): void
     const errors: string[] = [];
 
     for (const [name, value] of Object.entries(values)) {
-        if (value < 0 || value > max)
+        if (!Number.isInteger(value) || value < 0 || value > max)
             errors.push(`${name} must be between 0 and ${max}, got ${value}`);
     }
 
