@@ -1,4 +1,4 @@
-import { artextCall } from "./ArtextCall";
+import { ArtextCall } from "./ArtextCall";
 import type { ArtextColor } from "./ArtextColors";
 import type { ArtextStyle } from "./ArtextStyle";
 import { freeze } from "./util";
@@ -69,9 +69,9 @@ export function* getStyleEntries(state: ArtextStyleState): IterableIterator<Arte
 
 export const createLink = (to: string, text: string = to): ArtextLink => freeze({ type: 'link', to, text });
 
-export const createBlockScope = artextCall((...items: Artext[]): ArtextBlockScope => freeze({ type: 'block', data: undefined, items: freeze(items) }));
+export const createBlockScope = new ArtextCall((...items: Artext[]): ArtextBlockScope => freeze({ type: 'block', data: undefined, items: freeze(items) }));
 
-export const createSegmentScope = artextCall((...items: Artext[]): ArtextSegmentScope => freeze({ type: 'segment', data: undefined, items: freeze(items) }));
+export const createSegmentScope = new ArtextCall((...items: Artext[]): ArtextSegmentScope => freeze({ type: 'segment', data: undefined, items: freeze(items) }));
 
 
 const createEnvironmentScope = (env: ArtextEnvironment, replace: boolean) => {
@@ -79,18 +79,21 @@ const createEnvironmentScope = (env: ArtextEnvironment, replace: boolean) => {
 
     return (...items: Artext[]): ArtextEnvironmentScope => freeze({ type: 'env', data, items: freeze(items) });
 };
-export const createEnvScope = (env: ArtextEnvironment) => artextCall(createEnvironmentScope(env, true));
+export const createEnvScope = (env: ArtextEnvironment) => new ArtextCall(createEnvironmentScope(env, true));
 
-export const createLetScope = (env: ArtextEnvironment) => artextCall(createEnvironmentScope(env, false));
+export const createLetScope = (env: ArtextEnvironment) => new ArtextCall(createEnvironmentScope(env, false));
 
 
-const createConditionalScope = (on: ArtextConditionValue, equals: boolean) =>
-    (items: Artext, otherwise: Artext): ArtextConditionalScope => freeze({
+const createConditionalScope = (on: ArtextConditionValue, equals: boolean) => {
+    const data = freeze({ on, equals });
+
+    return (items: Artext, otherwise: Artext): ArtextConditionalScope => freeze({
         type: 'condition',
-        data: freeze({ on, equals }),
+        data,
         items: freeze(Array.isArray(items) ? [...items] : [items]),
         otherwise: freeze(Array.isArray(otherwise) ? [...otherwise] : [otherwise])
     });
+};
 
 const createSoloConditionalScope = (on: ArtextConditionValue, equals: boolean) => {
     const cond = createConditionalScope(on, equals);
@@ -99,6 +102,6 @@ const createSoloConditionalScope = (on: ArtextConditionValue, equals: boolean) =
 
 export const createEitherScope = (on: ArtextConditionValue) => createConditionalScope(on, true);
 
-export const createIfScope = (on: ArtextConditionValue) => artextCall(createSoloConditionalScope(on, true));
+export const createIfScope = (on: ArtextConditionValue) => new ArtextCall(createSoloConditionalScope(on, true));
 
-export const createUnlessScope = (on: ArtextConditionValue) => artextCall(createSoloConditionalScope(on, false));
+export const createUnlessScope = (on: ArtextConditionValue) => new ArtextCall(createSoloConditionalScope(on, false));

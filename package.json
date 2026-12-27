@@ -1,12 +1,9 @@
 {
   "name": "artext",
-  "author": "lemfraust",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Structured text styling and formatting with extensible rendering",
-  "repository": {
-    "type": "git",
-    "url": "git@github.com:lemfraust/artext.git"
-  },
+  "author": "lemfraust",
+  "license": "MIT",
   "type": "commonjs",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -27,6 +24,10 @@
     "watch": "tsx watch src/index.ts",
     "once": "tsx src/index.ts"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lemfraust/artext.git"
+  },
   "keywords": [
     "ansi",
     "terminal",
@@ -38,7 +39,6 @@
     "tagged-template",
     "typescript"
   ],
-  "license": "MIT",
   "devDependencies": {
     "@types/node": "^26.6.4",
     "tsx": "^4.23.15",

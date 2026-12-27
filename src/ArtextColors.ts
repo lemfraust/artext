@@ -1,15 +1,15 @@
-import { hex } from "./util";
+import { freeze, hex } from "./util";
 
 export type ArtextColorKind = 'fore' | 'back' | 'under';
 
-export type ArtextIndexColor = { i: number; }; // number is mod 0xFF
+export type ArtextIndexColor = { i: number; }; // number (0-255)
 
-export type ArtextRGBColor = { r: number, g: number, b: number; }; // each number is mod 0xFF
+export type ArtextRGBColor = { r: number, g: number, b: number; }; // each number is (0-255)
 
-export const ArtextNamedColor = [
+export const ArtextNamedColor = freeze([
     'black', 'maroon', 'green', 'olive', 'navy', 'purple', 'teal', 'silver',
     'gray', 'red', 'lime', 'yellow', 'blue', 'fuchsia', 'aqua', 'white',
-] as const;
+] as const);
 
 const nameMap: Map<ArtextNamedColor, number> = new Map(ArtextNamedColor.map((n, i) => [n, i]));
 
@@ -34,24 +34,24 @@ export type ArtextSpectrum<T> = ArtextPalette<T> & {
 };
 
 // Utility
-const numberColor = (index: number): ArtextColor => {
+const numberColor = (index: number): ArtextIndexColor => {
     hex.check(index, 2);
 
-    return { i: index & 0xFF };
+    return { i: index };
 };
 
-const nameColor = (name: ArtextNamedColor): ArtextColor => {
-    const result = nameMap.get(name);
+const nameColor = (name: ArtextNamedColor): ArtextIndexColor => {
+    const index = nameMap.get(name);
 
-    if (result === undefined)
+    if (index === undefined)
         throw new Error(`'${name}' is not a valid color name.`);
 
-    return numberColor(result);
+    return { i: index };
 };
 
 
 const hexRegex = /^#([0-9A-F]{6}|[0-9A-F]{3})$/i;
-const rgbRegex = /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/;
+const rgbRegex = /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/i;
 
 const parseRGB = (text: string): ArtextRGBColor => {
     const hexMatch = hexRegex.exec(text);
@@ -107,9 +107,9 @@ const stringifyColor = (c: ArtextColor): string => {
 };
 
 
-export const ArtextColor = {
+export const ArtextColor = freeze({
     stringify: stringifyColor,
     name: nameColor,
     index: numberColor,
     rgb: rgbFunctionMaker((value) => value)
-};
+});

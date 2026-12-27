@@ -1,5 +1,4 @@
-import { artextCall, ArtextCall } from "./ArtextCall";
-import { ArtextWriter } from "./ArtextProcessing";
+import { artextCall, ArtextCall, ArtextCallable } from "./ArtextCall";
 import { styles } from "./ArtextStyle";
 import { Artext, ArtextEnvironment, createBlockScope, createEitherScope, createEnvScope, createIfScope, createLetScope, createLink, createSegmentScope, createUnlessScope } from "./ArtextTypes";
 import { Callable, freeze } from "./util";
@@ -7,50 +6,73 @@ import { AnsiWriter } from "./writers/AnsiWriter";
 
 export type ArtextConfig = {
     ansi?: AnsiWriter;
-    console?: ArtextWriter<unknown, string>;
+    console?: ArtextCallable<string> | {
+        log: ArtextCallable<string>;
+        error: ArtextCallable<string>;
+    };
     envbase?: ArtextEnvironment;
+};
+
+type ActualArtextConfig = {
+    ansi: AnsiWriter;
+    log: ArtextCall<string>;
+    error: ArtextCall<string>;
+    envbase: ArtextEnvironment;
 };
 
 export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof styles> {
     readonly #config: Readonly<ArtextConfig>;
-    readonly #actual: Readonly<Required<ArtextConfig>>;
+    readonly #actual: ActualArtextConfig;
 
     constructor(config: ArtextConfig = {}) {
-        super(Object.assign(artextCall((...items) => items), styles));
+        super(Object.assign(new ArtextCall((...items) => items), styles));
 
         let ansi = config.ansi ?? AnsiWriter.default;
-        let console = config.console;
-        let envbase = config.envbase;
 
-        if (envbase !== undefined) {
-            envbase = freeze({ ...envbase });
+        const envbase = config.envbase === undefined
+            ? undefined
+            : freeze({ ...config.envbase });
+
+        if (envbase !== undefined)
             ansi = ansi.envbase(envbase);
-            console = console?.envbase(envbase);
+
+        let console = config.console;
+
+        let log: ArtextCall<string>;
+        let error: ArtextCall<string>;
+
+        if (console !== undefined && typeof console !== 'function') {
+            console = freeze({ ...console });
+            log = artextCall(console.log);
+            error = artextCall(console.error);
+        }
+        else {
+            error = log = artextCall(console ?? ansi);
         }
 
-        this.#config = freeze({ ...config, envbase });
+        this.#config = freeze({ ansi, console, envbase });
 
         this.#actual = freeze({
             ansi,
-            console: console ?? ansi,
-            envbase: envbase ?? freeze({})
+            log,
+            error,
+            envbase: ansi.config.env ?? freeze({})
         });
 
         freeze(this);
     }
 
-    // took away static new - theres no reason for it?
-    #new(base: ArtextConfig, config: ArtextConfig | ((config: Readonly<Required<ArtextConfig>>) => ArtextConfig)) {
+    #new(base: ArtextConfig, config: ArtextConfig | ((config: Readonly<ActualArtextConfig>) => ArtextConfig)) {
         const result = typeof config === 'function' ? config(this.#actual) : config;
 
         return new ArtextInstance({ ...base, ...result });
     }
 
-    from(config: ArtextConfig | ((config: Readonly<Required<ArtextConfig>>) => ArtextConfig)) {
+    from(config: ArtextConfig | ((config: Readonly<ArtextConfig>) => ArtextConfig)) {
         return this.#new({}, config);
     }
 
-    with(config: ArtextConfig | ((config: Readonly<Required<ArtextConfig>>) => ArtextConfig)) {
+    with(config: ArtextConfig | ((config: Readonly<ArtextConfig>) => ArtextConfig)) {
         return this.#new(this.#config, config);
     }
 
@@ -69,9 +91,17 @@ export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof style
     get either() { return createEitherScope; }
 
     get ansi() { return this.#actual.ansi; }
-    get console() { return this.#actual.console; }
 
-    get log() { return this.#log; } readonly #log = artextCall((...items) => { console.log(this.#actual.console(...items)); });
-    get error() { return this.#error; } readonly #error = artextCall((...items) => { console.error(this.#actual.console(...items)); });
+    get log() { return this.#log; } readonly #log = new ArtextCall((...items) => {
+        const result = this.#actual.log(...items);
+        console.log(result);
+        return result;
+    });
+    get error() { return this.#error; } readonly #error = new ArtextCall((...items) => {
+        const result = this.#actual.error(...items);
+        console.error(result);
+        return result;
+    });
 }
 
+export const ax = new ArtextInstance();

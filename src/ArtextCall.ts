@@ -1,7 +1,9 @@
+import { Callable } from "./util";
 import type { Artext } from "./ArtextTypes";
 
-export interface ArtextCall<R> {
-    (...items: Artext[]): R;
+export type ArtextFunction<R> = (...items: Artext[]) => R;
+
+export interface ArtextTemplateFunction<R> extends ArtextFunction<R> {
     (strings: TemplateStringsArray, ...items: Artext[]): R;
 }
 
@@ -15,7 +17,7 @@ const isTemplate = (args: ArtextArgs): args is ArtextTemplate => {
     return Array.isArray(first) && 'raw' in first && Array.isArray(first.raw);
 };
 
-export const artextCall = <R>(fn: (...items: Artext[]) => R): ArtextCall<R> => (...args: ArtextArgs) => {
+const makeArtextCall = <R>(fn: ArtextFunction<R>): ArtextTemplateFunction<R> => (...args: ArtextArgs) => {
     if (isTemplate(args)) {
         const [strings, ...values] = args;
         const items: Artext[] = [];
@@ -38,3 +40,12 @@ export const artextCall = <R>(fn: (...items: Artext[]) => R): ArtextCall<R> => (
         return fn(...args);
     }
 };
+
+export class ArtextCall<R> extends Callable<ArtextTemplateFunction<R>> {
+    constructor(fn: ArtextFunction<R>) { super(makeArtextCall(fn)); }
+}
+
+export type ArtextCallable<R> = ArtextFunction<R> | ArtextCall<R>;
+
+export const artextCall = <R>(callable: ArtextCallable<R>): ArtextCall<R> =>
+    callable instanceof ArtextCall ? callable : new ArtextCall(callable);
