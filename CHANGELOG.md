@@ -64,3 +64,12 @@
 - Optimized instance execution through pre-resolved configuration.
 - Refined public exports to exclude internal implementation helpers.
 - Updated README documentation to reflect the new console configuration API.
+
+---
+
+## v0.4.1 - Console Return Values and Plain Text Rendering
+
+- Fixed log() and error() to return the original structured Artext items instead of the rendered string.
+- Added ax.plain() for direct plain text rendering while preserving structural formatting and conditional rendering.
+- Added independent plain writer configuration to ArtextInstance, defaulting to the instance's Ansi writer with styling disabled.
+- Updated README documentation and examples to reflect the new behavior.
