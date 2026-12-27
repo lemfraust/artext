@@ -6,6 +6,7 @@ import { AnsiWriter } from "./writers/AnsiWriter";
 
 export type ArtextConfig = {
     ansi?: AnsiWriter;
+    plain?: AnsiWriter;
     console?: ArtextCallable<string> | {
         log: ArtextCallable<string>;
         error: ArtextCallable<string>;
@@ -15,6 +16,7 @@ export type ArtextConfig = {
 
 type ActualArtextConfig = {
     ansi: AnsiWriter;
+    plain: AnsiWriter;
     log: ArtextCall<string>;
     error: ArtextCall<string>;
     envbase: ArtextEnvironment;
@@ -36,6 +38,8 @@ export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof style
         if (envbase !== undefined)
             ansi = ansi.envbase(envbase);
 
+        const plain = (config.plain ?? ansi).plain();
+
         let console = config.console;
 
         let log: ArtextCall<string>;
@@ -50,10 +54,11 @@ export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof style
             error = log = artextCall(console ?? ansi);
         }
 
-        this.#config = freeze({ ansi, console, envbase });
+        this.#config = freeze({ ansi, plain: config.plain, console, envbase });
 
         this.#actual = freeze({
             ansi,
+            plain,
             log,
             error,
             envbase: ansi.config.env ?? freeze({})
@@ -91,12 +96,13 @@ export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof style
     get either() { return createEitherScope; }
 
     get ansi() { return this.#actual.ansi; }
+    get plain() { return this.#actual.ansi; }
 
-    get log() { return this.#log; } readonly #log = new ArtextCall((...items) => {        
+    get log() { return this.#log; } readonly #log = new ArtextCall((...items) => {
         console.log(this.#actual.log(...items));
         return items;
     });
-    get error() { return this.#error; } readonly #error = new ArtextCall((...items) => {        
+    get error() { return this.#error; } readonly #error = new ArtextCall((...items) => {
         console.error(this.#actual.error(...items));
         return items;
     });

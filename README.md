@@ -28,18 +28,15 @@ Items can be strings, links, scopes, or arrays of items.
 Adjacent text items are concatenated without implicit spacing.
 
 - `ax.ansi(...items)` returns an Ansi string.
+- `ax.plain(...items)` returns a plain text string.
 - `ax.log(...items)` writes to `console.log` and returns the original Artext items.
 - `ax.error(...items)` writes to `console.error` and returns the original Artext items.
 
 ## Composition
 
-Content can be composed using ordinary function calls or tagged
-template literals.
-
-All ArtextCall instances support both invocation forms, including
-styles, scope constructors, writers, and console output methods.
-The invocation form does not change the operation's return type
-or behavior.
+All `ArtextCall` instances support ordinary function calls and
+tagged template literals, including styles, scope constructors,
+writers, and console output methods.
 
 ```ts
 // Equivalent expressions
@@ -57,11 +54,19 @@ without introducing a scope.
 const message = ax`Hello ${ax.red`world`}!`;
 
 ax.log(message);
-
-const output = ax.ansi(message);
 ```
 
-Content can be reused across different instances and writers.
+Console output methods render and output the supplied content
+while returning the original structured Artext items.
+
+```ts
+const message = ax.error`${ax.red.bold`Error`}: Connection failed`;
+
+const report = ax.plain(message);
+```
+
+Content retains its structure and can be composed further or
+rendered across different instances and writers.
 
 ## Styles
 
@@ -364,12 +369,20 @@ All configuration properties are optional.
 | Property | Description |
 | --- | --- |
 | `ansi` | Writer used by `.ansi()`. Defaults to the standard Ansi writer. |
+| `plain` | Writer used by `.plain()`. Defaults to the instance's Ansi writer with styling disabled. |
 | `console` | Shared formatter or an object containing separate `log` and `error` formatters. Defaults to the instance's Ansi writer. |
 | `envbase` | Initial environment override applied to the instance's Ansi writer. |
 
 When `envbase` is omitted, the Ansi writer retains its own
-initial environment. Explicitly configured console formatters
-are unaffected by `envbase`.
+initial environment.
+
+The plain writer inherits the configured Ansi writer unless
+explicitly supplied. Styling is always disabled on the plain
+writer.
+
+Explicitly configured plain writers and console formatters
+retain their own initial environments.
+
 
 ```ts
 const message = ax`Server ${ax.green`running`}${ax.if('debug')(' [DEBUG]')}`;
@@ -413,6 +426,7 @@ Configuration properties can be removed by explicitly assigning
 
 ```ts
 app.with({ ansi: undefined });    // Restore the default Ansi writer
+app.with({ plain: undefined }); // Restore plain writer fallback
 app.with({ console: undefined }); // Restore console formatter fallback
 app.with({ envbase: undefined }); // Remove the environment override
 ```
@@ -489,6 +503,17 @@ const app = ax.with(({ ansi }) => ({
 
 In this example, `app.ansi()` produces styled Ansi output,
 while `app.log()` and `app.error()` produce plain text.
+
+The instance's plain writer preserves structural formatting
+and conditional rendering without Ansi styling or hyperlinks.
+
+```ts
+const app = ax.with(({ ansi }) => ({
+    plain: ansi.indent('    ')
+}));
+
+const output = app.plain`Hello ${ax.red`world`}!`;
+```
 
 ### Ansi Configuration
 
