@@ -52,3 +52,15 @@
 - Fixed `AnsiWriter` configuration immutability through readonly typing and runtime freezing.
 - Generalized console writer configuration to support custom string-producing Artext writers.
 - Added package keywords to improve npm discoverability.
+
+---
+
+## v0.4.0 - Callable Classes and Console Configuration
+
+- Replaced the ArtextCall function with a public callable class supporting inheritance and runtime instance identification.
+- Refactored styles and writers to extend ArtextCall.
+- Added support for independent console formatters for log() and error().
+- Improved instance configuration normalization and environment handling.
+- Optimized instance execution through pre-resolved configuration.
+- Refined public exports to exclude internal implementation helpers.
+- Updated README documentation to reflect the new console configuration API.
