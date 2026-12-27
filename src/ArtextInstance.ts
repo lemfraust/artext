@@ -92,15 +92,13 @@ export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof style
 
     get ansi() { return this.#actual.ansi; }
 
-    get log() { return this.#log; } readonly #log = new ArtextCall((...items) => {
-        const result = this.#actual.log(...items);
-        console.log(result);
-        return result;
+    get log() { return this.#log; } readonly #log = new ArtextCall((...items) => {        
+        console.log(this.#actual.log(...items));
+        return items;
     });
-    get error() { return this.#error; } readonly #error = new ArtextCall((...items) => {
-        const result = this.#actual.error(...items);
-        console.error(result);
-        return result;
+    get error() { return this.#error; } readonly #error = new ArtextCall((...items) => {        
+        console.error(this.#actual.error(...items));
+        return items;
     });
 }
 

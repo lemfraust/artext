@@ -28,13 +28,18 @@ Items can be strings, links, scopes, or arrays of items.
 Adjacent text items are concatenated without implicit spacing.
 
 - `ax.ansi(...items)` returns an Ansi string.
-- `ax.log(...items)` writes to `console.log`.
-- `ax.error(...items)` writes to `console.error`.
+- `ax.log(...items)` writes to `console.log` and returns the original Artext items.
+- `ax.error(...items)` writes to `console.error` and returns the original Artext items.
 
 ## Composition
 
 Content can be composed using ordinary function calls or tagged
 template literals.
+
+All ArtextCall instances support both invocation forms, including
+styles, scope constructors, writers, and console output methods.
+The invocation form does not change the operation's return type
+or behavior.
 
 ```ts
 // Equivalent expressions
@@ -358,11 +363,13 @@ All configuration properties are optional.
 
 | Property | Description |
 | --- | --- |
-| `ansi` | Writer used by `.ansi()`. Defaults to the standard ANSI writer. |
-| `console` | Formatter used by `.log()` and `.error()`. Accepts a shared formatter or an object containing separate `log` and `error` formatters. Defaults to the instance's ANSI writer. |
-| `envbase` | Initial environment override applied to the instance's ANSI writer. |
+| `ansi` | Writer used by `.ansi()`. Defaults to the standard Ansi writer. |
+| `console` | Shared formatter or an object containing separate `log` and `error` formatters. Defaults to the instance's Ansi writer. |
+| `envbase` | Initial environment override applied to the instance's Ansi writer. |
 
-When `envbase` is omitted, the ANSI writer retains its own initial environment. Independently configured console formatters are unaffected by `envbase`.
+When `envbase` is omitted, the Ansi writer retains its own
+initial environment. Explicitly configured console formatters
+are unaffected by `envbase`.
 
 ```ts
 const message = ax`Server ${ax.green`running`}${ax.if('debug')(' [DEBUG]')}`;
@@ -371,20 +378,18 @@ app.log(message);  // Server running [DEBUG]
 prod.log(message); // Server running
 ```
 
-Console formatters return strings that are passed to the corresponding console methods. Both `.log()` and `.error()` also return the formatted string.
+Console formatters produce strings that are passed to the
+corresponding console methods.
 
-A single formatter can be shared by both methods.
+A single formatter can be shared by both methods, or separate
+formatters can be configured for each.
 
 ```ts
 const plain = ax.with(({ ansi }) => ({
     console: ansi.plain()
 }));
-```
 
-Alternatively, each method can use a different formatter.
-
-```ts
-const app = ax.with(({ ansi }) => ({
+const mixed = ax.with(({ ansi }) => ({
     console: {
         log: ansi.plain(),
         error: ansi
@@ -392,16 +397,27 @@ const app = ax.with(({ ansi }) => ({
 }));
 ```
 
+Both `log` and `error` return the original Artext items rather
+than the formatted string, allowing logged content to be reused
+or rendered again.
+
+```ts
+const message = ax.log`Hello, ${ax.red.bold`World`}!`;
+
+const output = ax.ansi(message);
+const plain = ax.ansi.plain()(message);
+```
+
 Configuration properties can be removed by explicitly assigning
 `undefined` when deriving an instance.
 
 ```ts
-app.with({ ansi: undefined });    // Restore the default ANSI writer
+app.with({ ansi: undefined });    // Restore the default Ansi writer
 app.with({ console: undefined }); // Restore console formatter fallback
-app.with({ envbase: undefined }); // Stop overriding the writer's environment
+app.with({ envbase: undefined }); // Remove the environment override
 ```
 
-Removing an environment override does not undo an environment
+Removing an environment override does not modify the environment
 already configured on the retained writer.
 
 ### Configuration Callbacks
