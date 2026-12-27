@@ -17,7 +17,7 @@ const isTemplate = (args: ArtextArgs): args is ArtextTemplate => {
     return Array.isArray(first) && 'raw' in first && Array.isArray(first.raw);
 };
 
-const artextCall = <R>(fn: ArtextFunction<R>): ArtextCall<R> => (...args: ArtextArgs) => {
+const makeArtextCall = <R>(fn: ArtextFunction<R>): ArtextCall<R> => (...args: ArtextArgs) => {
     if (isTemplate(args)) {
         const [strings, ...values] = args;
         const items: Artext[] = [];
@@ -42,5 +42,10 @@ const artextCall = <R>(fn: ArtextFunction<R>): ArtextCall<R> => (...args: Artext
 };
 
 export class ArtextCall<R> extends Callable<ArtextTemplateFunction<R>> {
-    constructor(fn: ArtextFunction<R>) { super(artextCall(fn)); }
+    constructor(fn: ArtextFunction<R>) { super(makeArtextCall(fn)); }
 }
+
+export type ArtextCallable<R> = ArtextFunction<R> | ArtextCall<R>;
+
+export const artextCall = <R>(callable: ArtextCallable<R>): ArtextCall<R> =>
+    callable instanceof ArtextCall ? callable : new ArtextCall(callable);

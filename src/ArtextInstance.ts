@@ -1,5 +1,4 @@
-import { ArtextCall } from "./ArtextCall";
-import { ArtextWriter } from "./ArtextProcessing";
+import { artextCall, ArtextCall, ArtextCallable } from "./ArtextCall";
 import { styles } from "./ArtextStyle";
 import { Artext, ArtextEnvironment, createBlockScope, createEitherScope, createEnvScope, createIfScope, createLetScope, createLink, createSegmentScope, createUnlessScope } from "./ArtextTypes";
 import { Callable, freeze } from "./util";
@@ -7,13 +6,23 @@ import { AnsiWriter } from "./writers/AnsiWriter";
 
 export type ArtextConfig = {
     ansi?: AnsiWriter;
-    console?: ArtextWriter<unknown, string>;
+    console?: ArtextCallable<string> | {
+        log: ArtextCallable<string>;
+        error: ArtextCallable<string>;
+    };
     envbase?: ArtextEnvironment;
+};
+
+type ActualArtextConfig = {
+    ansi: AnsiWriter;
+    log: ArtextCall<string>;
+    error: ArtextCall<string>;
+    envbase: ArtextEnvironment;
 };
 
 export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof styles> {
     readonly #config: Readonly<ArtextConfig>;
-    readonly #actual: Readonly<Required<ArtextConfig>>;
+    readonly #actual: ActualArtextConfig;
 
     constructor(config: ArtextConfig = {}) {
         super(Object.assign(new ArtextCall((...items) => items), styles));
@@ -25,32 +34,47 @@ export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof style
         if (envbase !== undefined) {
             envbase = freeze({ ...envbase });
             ansi = ansi.envbase(envbase);
-            console = console?.envbase(envbase);
+        }
+        else {
+            envbase = freeze({});
         }
 
-        this.#config = freeze({ ...config, envbase });
+        let log;
+        let error;
+
+        if (console !== undefined && typeof console !== 'function' && !(console instanceof ArtextCall)) {
+            console = Object.freeze({ ...console });
+            log = artextCall(console.log);
+            error = artextCall(console.error);
+        }
+        else {
+            error = log = artextCall(console ?? ansi);
+        }
+
+        this.#config = freeze({ ansi, console, envbase });
 
         this.#actual = freeze({
             ansi,
-            console: console ?? ansi,
-            envbase: envbase ?? freeze({})
+            log,
+            error,
+            envbase: envbase
         });
 
         freeze(this);
     }
 
     // took away static new - theres no reason for it?
-    #new(base: ArtextConfig, config: ArtextConfig | ((config: Readonly<Required<ArtextConfig>>) => ArtextConfig)) {
+    #new(base: ArtextConfig, config: ArtextConfig | ((config: ActualArtextConfig) => ArtextConfig)) {
         const result = typeof config === 'function' ? config(this.#actual) : config;
 
         return new ArtextInstance({ ...base, ...result });
     }
 
-    from(config: ArtextConfig | ((config: Readonly<Required<ArtextConfig>>) => ArtextConfig)) {
+    from(config: ArtextConfig | ((config: Readonly<ArtextConfig>) => ArtextConfig)) {
         return this.#new({}, config);
     }
 
-    with(config: ArtextConfig | ((config: Readonly<Required<ArtextConfig>>) => ArtextConfig)) {
+    with(config: ArtextConfig | ((config: Readonly<ArtextConfig>) => ArtextConfig)) {
         return this.#new(this.#config, config);
     }
 
@@ -69,15 +93,14 @@ export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof style
     get either() { return createEitherScope; }
 
     get ansi() { return this.#actual.ansi; }
-    get console() { return this.#actual.console; }
 
     get log() { return this.#log; } readonly #log = new ArtextCall((...items) => {
-        const result = this.#actual.console(...items);
+        const result = this.#actual.log(...items);
         console.log(result);
         return result;
     });
     get error() { return this.#error; } readonly #error = new ArtextCall((...items) => {
-        const result = this.#actual.console(...items);
+        const result = this.#actual.error(...items);
         console.error(result);
         return result;
     });

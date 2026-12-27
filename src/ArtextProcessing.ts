@@ -1,4 +1,4 @@
-import { ArtextCall } from "./ArtextCall";
+import { artextCall, ArtextCall } from "./ArtextCall";
 import type { ArtextStyle } from "./ArtextStyle";
 import type { Artext, ArtextConditionValue, ArtextEnvironment } from "./ArtextTypes";
 import { Callable } from "./util";
@@ -32,7 +32,7 @@ export abstract class ArtextWriterBase<C, R> extends Callable<ArtextCall<R>> imp
     constructor(env: ArtextEnvironment = {}) {
         const _env = freeze({ ...env });
 
-        super(new ArtextCall((...items) => {
+        super(artextCall((...items: Artext[]) => {
             const ctx = this.create();
 
             processArtext(ctx, items, this, _env);
