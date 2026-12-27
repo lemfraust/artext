@@ -1,11 +1,14 @@
-import { ArtextInstance } from './ArtextInstance';
+export type * from './ArtextColors';
+export type * from './ArtextTypes';
+export type * from './ArtextCall';
+export type * from './ArtextStyle';
+export type * from './ArtextProcessing';
+export type * from './writers/AnsiWriter';
+export type * from './ArtextInstance';
 
-export * from './ArtextColors';
-export * from './ArtextCall';
-export * from './ArtextProcessing';
-export * from './ArtextTypes';
+export { ArtextColor, ArtextNamedColor } from './ArtextColors';
+export { ArtextCall } from './ArtextCall';
 export { ArtextStyle, ArtextStyleSelector } from './ArtextStyle';
-export * from './writers/AnsiWriter';
-export * from './ArtextInstance';
-
-export const ax = new ArtextInstance();
+export { ArtextWriterBase } from './ArtextProcessing';
+export { AnsiWriter } from './writers/AnsiWriter';
+export { ArtextInstance, ax } from './ArtextInstance';

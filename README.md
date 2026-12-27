@@ -358,12 +358,11 @@ All configuration properties are optional.
 
 | Property | Description |
 | --- | --- |
-| `ansi` | Writer used by `.ansi()`. Defaults to the standard Ansi writer. |
-| `console` | Writer used by `.log()` and `.error()`. Defaults to the instance's Ansi writer. |
-| `envbase` | Initial environment applied to both writers. |
+| `ansi` | Writer used by `.ansi()`. Defaults to the standard ANSI writer. |
+| `console` | Formatter used by `.log()` and `.error()`. Accepts a shared formatter or an object containing separate `log` and `error` formatters. Defaults to the instance's ANSI writer. |
+| `envbase` | Initial environment override applied to the instance's ANSI writer. |
 
-When `envbase` is omitted, the configured writers retain their
-own initial environments.
+When `envbase` is omitted, the ANSI writer retains its own initial environment. Independently configured console formatters are unaffected by `envbase`.
 
 ```ts
 const message = ax`Server ${ax.green`running`}${ax.if('debug')(' [DEBUG]')}`;
@@ -372,14 +371,38 @@ app.log(message);  // Server running [DEBUG]
 prod.log(message); // Server running
 ```
 
+Console formatters return strings that are passed to the corresponding console methods. Both `.log()` and `.error()` also return the formatted string.
+
+A single formatter can be shared by both methods.
+
+```ts
+const plain = ax.with(({ ansi }) => ({
+    console: ansi.plain()
+}));
+```
+
+Alternatively, each method can use a different formatter.
+
+```ts
+const app = ax.with(({ ansi }) => ({
+    console: {
+        log: ansi.plain(),
+        error: ansi
+    }
+}));
+```
+
 Configuration properties can be removed by explicitly assigning
 `undefined` when deriving an instance.
 
 ```ts
-app.with({ ansi: undefined });    // Restore the default Ansi writer
-app.with({ console: undefined }); // Restore console writer fallback
-app.with({ envbase: undefined }); // Remove the environment override
+app.with({ ansi: undefined });    // Restore the default ANSI writer
+app.with({ console: undefined }); // Restore console formatter fallback
+app.with({ envbase: undefined }); // Stop overriding the writer's environment
 ```
+
+Removing an environment override does not undo an environment
+already configured on the retained writer.
 
 ### Configuration Callbacks
 

@@ -20,11 +20,11 @@ import { Callable, freeze } from "./util";
 type MakeStyleArgs = { [K in ArtextStyleKind]: [kind: K, key: string, value: ArtextStyleParts[K]] }[ArtextStyleKind];
 
 
-export class ArtextStyle extends Callable<ArtextCall<ArtextStyleScope>> {
+export class ArtextStyle extends ArtextCall<ArtextStyleScope> {
     #state: ArtextStyleState = freeze({});
 
     constructor() {
-        super(new ArtextCall<ArtextStyleScope>((...items) => freeze({ type: 'style', data: this, items: freeze(items) })));
+        super((...items) => freeze({ type: 'style', data: this, items: freeze(items) }));
     }
 
 
@@ -55,7 +55,12 @@ export class ArtextStyle extends Callable<ArtextCall<ArtextStyleScope>> {
     }
 
     with(style: ArtextStyle): ArtextStyle {
-        return ArtextStyle.#new({ ...this.#state, ...style.state });
+        if (this === style || style === ArtextStyle.#empty)
+            return this;
+        else if (this === ArtextStyle.#empty)
+            return style;
+        else
+            return ArtextStyle.#new({ ...this.#state, ...style.state });
     }
 
     diff(to: ArtextStyle): ArtextStyle {

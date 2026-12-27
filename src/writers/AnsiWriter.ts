@@ -80,7 +80,7 @@ const ansiParams = (style: ArtextStyle): AnsiParams => {
     return total;
 };
 
-export type AnsiState = 'start' | 'open' | 'closed';
+type AnsiState = 'start' | 'open' | 'closed';
 
 type AnsiContext = {
     value: string;
@@ -106,8 +106,11 @@ export class AnsiWriter extends ArtextWriterBase<AnsiContext, string> {
     readonly #config: Readonly<AnsiConfig>;
 
     constructor(config: AnsiConfig = {}) {
-        super(config.env);
-        this.#config = Object.isFrozen(config) ? config : freeze({ ...config });
+        const frozen = freeze({ ...config, env: config.env === undefined ? undefined : freeze({ ...config.env }) });
+
+        super(frozen.env);
+
+        this.#config = frozen;
     }
 
     get config() { return this.#config; }
@@ -208,10 +211,10 @@ export class AnsiWriter extends ArtextWriterBase<AnsiContext, string> {
     }
 
     new(config: AnsiConfig, overwrite: boolean = false): AnsiWriter {
-        return new AnsiWriter(freeze(overwrite ? { ...config } : { ...this.config, ...config }));
+        return new AnsiWriter(overwrite ? config : { ...this.config, ...config });
     }
 
-    envbase(value: ArtextEnvironment) { return this.new({ env: freeze(value) }); };
+    envbase(value: ArtextEnvironment) { return this.new({ env: value }); }
 
     rootblock(value: boolean = true) { return this.new({ rootblock: value }); };
 

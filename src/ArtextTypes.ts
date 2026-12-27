@@ -84,13 +84,16 @@ export const createEnvScope = (env: ArtextEnvironment) => new ArtextCall(createE
 export const createLetScope = (env: ArtextEnvironment) => new ArtextCall(createEnvironmentScope(env, false));
 
 
-const createConditionalScope = (on: ArtextConditionValue, equals: boolean) =>
-    (items: Artext, otherwise: Artext): ArtextConditionalScope => freeze({
+const createConditionalScope = (on: ArtextConditionValue, equals: boolean) => {
+    const data = freeze({ on, equals });
+
+    return (items: Artext, otherwise: Artext): ArtextConditionalScope => freeze({
         type: 'condition',
-        data: freeze({ on, equals }),
+        data,
         items: freeze(Array.isArray(items) ? [...items] : [items]),
         otherwise: freeze(Array.isArray(otherwise) ? [...otherwise] : [otherwise])
     });
+};
 
 const createSoloConditionalScope = (on: ArtextConditionValue, equals: boolean) => {
     const cond = createConditionalScope(on, equals);

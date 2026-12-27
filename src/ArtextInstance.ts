@@ -28,22 +28,21 @@ export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof style
         super(Object.assign(new ArtextCall((...items) => items), styles));
 
         let ansi = config.ansi ?? AnsiWriter.default;
-        let console = config.console;
-        let envbase = config.envbase;
 
-        if (envbase !== undefined) {
-            envbase = freeze({ ...envbase });
+        const envbase = config.envbase === undefined
+            ? undefined
+            : freeze({ ...config.envbase });
+
+        if (envbase !== undefined)
             ansi = ansi.envbase(envbase);
-        }
-        else {
-            envbase = freeze({});
-        }
 
-        let log;
-        let error;
+        let console = config.console;
 
-        if (console !== undefined && typeof console !== 'function' && !(console instanceof ArtextCall)) {
-            console = Object.freeze({ ...console });
+        let log: ArtextCall<string>;
+        let error: ArtextCall<string>;
+
+        if (console !== undefined && typeof console !== 'function') {
+            console = freeze({ ...console });
             log = artextCall(console.log);
             error = artextCall(console.error);
         }
@@ -57,14 +56,13 @@ export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof style
             ansi,
             log,
             error,
-            envbase: envbase
+            envbase: ansi.config.env ?? freeze({})
         });
 
         freeze(this);
     }
 
-    // took away static new - theres no reason for it?
-    #new(base: ArtextConfig, config: ArtextConfig | ((config: ActualArtextConfig) => ArtextConfig)) {
+    #new(base: ArtextConfig, config: ArtextConfig | ((config: Readonly<ActualArtextConfig>) => ArtextConfig)) {
         const result = typeof config === 'function' ? config(this.#actual) : config;
 
         return new ArtextInstance({ ...base, ...result });
@@ -106,3 +104,4 @@ export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof style
     });
 }
 
+export const ax = new ArtextInstance();

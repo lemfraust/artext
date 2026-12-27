@@ -2,13 +2,16 @@ export const freeze = <T>(value: T): T => Object.isFrozen(value) ? value : Objec
 
 type CallableFunction = (...args: any[]) => unknown;
 
-export const Callable = class extends Function {
+export const Callable = class {
     constructor(fn: CallableFunction) {
-        super();
         return Object.setPrototypeOf(fn, new.target.prototype);
     }
-} as { new <F extends CallableFunction>(fn: F): F & Function; };
+} as {
+    new <F extends CallableFunction>(fn: F): F & Function;
+};
 
+Object.setPrototypeOf(Callable.prototype, Function.prototype);
+Object.setPrototypeOf(Callable, Function);
 
 const hexDigit = (x: number, digits: number) => x.toString(16).padStart(digits, '0');
 

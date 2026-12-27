@@ -1,5 +1,5 @@
-import type { Artext } from "./ArtextTypes";
 import { Callable } from "./util";
+import type { Artext } from "./ArtextTypes";
 
 export type ArtextFunction<R> = (...items: Artext[]) => R;
 
@@ -17,7 +17,7 @@ const isTemplate = (args: ArtextArgs): args is ArtextTemplate => {
     return Array.isArray(first) && 'raw' in first && Array.isArray(first.raw);
 };
 
-const makeArtextCall = <R>(fn: ArtextFunction<R>): ArtextCall<R> => (...args: ArtextArgs) => {
+const makeArtextCall = <R>(fn: ArtextFunction<R>): ArtextTemplateFunction<R> => (...args: ArtextArgs) => {
     if (isTemplate(args)) {
         const [strings, ...values] = args;
         const items: Artext[] = [];
