@@ -1,4 +1,4 @@
-import { artextCall, ArtextCall } from "./ArtextCall";
+import { ArtextCall } from "./ArtextCall";
 import { ArtextWriter } from "./ArtextProcessing";
 import { styles } from "./ArtextStyle";
 import { Artext, ArtextEnvironment, createBlockScope, createEitherScope, createEnvScope, createIfScope, createLetScope, createLink, createSegmentScope, createUnlessScope } from "./ArtextTypes";
@@ -16,7 +16,7 @@ export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof style
     readonly #actual: Readonly<Required<ArtextConfig>>;
 
     constructor(config: ArtextConfig = {}) {
-        super(Object.assign(artextCall((...items) => items), styles));
+        super(Object.assign(new ArtextCall((...items) => items), styles));
 
         let ansi = config.ansi ?? AnsiWriter.default;
         let console = config.console;
@@ -71,7 +71,15 @@ export class ArtextInstance extends Callable<ArtextCall<Artext[]> & typeof style
     get ansi() { return this.#actual.ansi; }
     get console() { return this.#actual.console; }
 
-    get log() { return this.#log; } readonly #log = artextCall((...items) => { console.log(this.#actual.console(...items)); });
-    get error() { return this.#error; } readonly #error = artextCall((...items) => { console.error(this.#actual.console(...items)); });
+    get log() { return this.#log; } readonly #log = new ArtextCall((...items) => {
+        const result = this.#actual.console(...items);
+        console.log(result);
+        return result;
+    });
+    get error() { return this.#error; } readonly #error = new ArtextCall((...items) => {
+        const result = this.#actual.console(...items);
+        console.error(result);
+        return result;
+    });
 }
 

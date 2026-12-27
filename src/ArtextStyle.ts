@@ -1,4 +1,4 @@
-import { ArtextCall, artextCall } from "./ArtextCall";
+import { ArtextCall } from "./ArtextCall";
 import {
     ArtextColor,
     ArtextNamedColor,
@@ -24,7 +24,7 @@ export class ArtextStyle extends Callable<ArtextCall<ArtextStyleScope>> {
     #state: ArtextStyleState = freeze({});
 
     constructor() {
-        super(artextCall<ArtextStyleScope>((...items) => freeze({ type: 'style', data: this, items: freeze(items) })));
+        super(new ArtextCall<ArtextStyleScope>((...items) => freeze({ type: 'style', data: this, items: freeze(items) })));
     }
 
 
